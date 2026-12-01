@@ -20,19 +20,61 @@ namespace asciiScreen {
      */
     //% block="prepare ASCII assets"
     //% weight=100
+    let asciiPrepared = false
+    let asciiOverlay: Sprite = null
+    let asciiOverlayKind = 0
+
+    /**
+     * Prepare and activate the full-screen ASCII renderer.
+     */
+    //% block="prepare ASCII assets"
+    //% weight=100
     //% group="ASCII display"
     export function prepareAsciiAssets(): void {
-        // Initialize the ASCII character density ramp.
-        // Initialize palette lookup data.
-        // Precalculate brightness values for all 16 Arcade colors.
-        // Prepare the renderer for subsequent ASCII frame updates.
+        if (asciiPrepared) return
+        asciiPrepared = true
 
-        for (let color = 0; color < 16; color++) {
-            brightness(color)
-        }
+        asciiOverlayKind = SpriteKind.create()
+        asciiOverlay = sprites.create(
+            image.create(160, 120),
+            asciiOverlayKind
+        )
 
-        // Ensure the framebuffer is available.
-        image.screenImage()
+        asciiOverlay.setPosition(80, 60)
+        asciiOverlay.setFlag(SpriteFlag.Ghost, true)
+        asciiOverlay.setFlag(SpriteFlag.RelativeToCamera, true)
+        asciiOverlay.z = 32767
+
+        game.onUpdate(function () {
+            if (!asciiPrepared || !asciiOverlay) return
+
+            // Capture the game framebuffer.
+            asciiOverlay.setFlag(SpriteFlag.Invisible, true)
+            let source = image.screenImage()
+
+            // Create an opaque ASCII display.
+            let frame = image.create(160, 120)
+            frame.fill(15)
+
+            // 32 x 24 characters, using 5x5 font.
+            for (let y = 0; y < 24; y++) {
+                for (let x = 0; x < 32; x++) {
+                    let color = source.getPixel(x * 5 + 2, y * 5 + 2)
+                    let glyph = characterFor(brightness(color))
+
+                    frame.print(
+                        glyph,
+                        x * 5,
+                        y * 5,
+                        color == 0 ? 15 : color,
+                        image.font5
+                    )
+                }
+            }
+
+            asciiOverlay.setImage(frame)
+            asciiOverlay.setFlag(SpriteFlag.Invisible, false)
+        })
     }
     // Characters are ordered from visually sparse to visually dense.
     const DENSITY = " .'`^\":,;Il!i~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
