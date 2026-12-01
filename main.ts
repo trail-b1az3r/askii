@@ -14,172 +14,11 @@ enum AsciiResolution {
 
 namespace asciiScreen {
     const SCREEN_WIDTH = 160
+    const SCREEN_HEIGHT = 120
     const UNICODE_COUNT = 132
     const UNICODE_START = 0x2800
 
-    let asciiPrepared = false
-    let asciiMode = true
-    const UNICODE_FONT_WIDTH = 5
-const UNICODE_FONT_HEIGHT = 5
-
-let unicodeFontReady = false
-let unicodeFont: Image[] = []
-
-function prepareUnicodeFont(): void {
-    if (unicodeFontReady) return
-
-    unicodeFontReady = true
-
-    for (let i = 0; i < 132; i++) {
-        let glyph = image.create(
-            UNICODE_FONT_WIDTH,
-            UNICODE_FONT_HEIGHT
-        )
-
-        // Braille uses a 2x4 dot matrix.
-        let code = i
-
-        for (let dot = 0; dot < 8; dot++) {
-            if ((code & (1 << dot)) != 0) {
-                let x = dot == 0 || dot == 1 || dot == 2 || dot == 6 ? 0 : 1
-                let y = dot < 3 ? dot : dot == 3 ? 3 :
-                    dot == 4 ? 0 : dot == 5 ? 1 : dot == 6 ? 2 : 3
-
-                glyph.setPixel(x, y, 1)
-            }
-        }
-
-        unicodeFont.push(glyph)
-    }
-}
-
-function printUnicodeGlyph(
-    target: Image,
-    index: number,
-    x: number,
-    y: number,
-    color: number
-): void {
-    prepareUnicodeFont()
-
-    let glyph = unicodeFont[index % 132]
-
-    for (let gy = 0; gy < 5; gy++) {
-        for (let gx = 0; gx < 2; gx++) {
-            if (glyph.getPixel(gx, gy) != 0) {
-                target.setPixel(x + gx, y + gy, color)
-            }
-        }
-    }
-}
-
-    function unicodeCharacter(level: number): string {
-        let index = Math.idiv(level * (UNICODE_COUNT - 1), 255)
-        return String.fromCharCode(UNICODE_START + index)
-    }
-    const SCREEN_HEIGHT = 120
-    /**
-     * Prepare ASCII rendering assets and initialize the ASCII renderer.
-     */
-    //% block="prepare ASCII assets"
-    //% weight=100
-    let asciiPrepared = false
-    let asciiOverlay: Sprite = null
-    let asciiOverlayKind = 0
-
-    /**
-     * Prepare and activate the full-screen ASCII renderer.
-     */
-    //% block="prepare ASCII assets"
-    //% weight=100
-    //% group="ASCII display"
-/**
- * Take over the rendered game screen.
- */
-//% block="prepare ASCII assets"
-//% weight=100
-//% group="ASCII display"
-export function prepareAsciiAssets(): void {
-    if (asciiPrepared) return
-    prepareUnicodeFont()
-
-    asciiPrepared = true
-    asciiMode = true
-
-    game.onShade(function () {
-        if (!asciiPrepared || !asciiMode) return
-
-        // Capture the current frame after sprites have rendered.
-        let source = image.screenImage()
-
-        // Completely cover the original game screen.
-        screen.fill(15)
-
-        // On-screen preview: 32 x 24 characters.
-        for (let y = 0; y < 24; y++) {
-            for (let x = 0; x < 32; x++) {
-                let color = source.getPixel(x * 5 + 2, y * 5 + 2)
-                let level = brightness(color)
-
-                // Unicode Braille character for terminal output.
-                let glyph = unicodeCharacter(level)
-
-                // Arcade's built-in font has limited Unicode support.
-                // Use the ASCII fallback for reliable on-screen rendering.
-                let displayGlyph = characterFor(level)
-
-                screen.print(
-                    displayGlyph,
-                    x * 5,
-                    y * 5,
-                    color == 0 ? 1 : color,
-                    image.font5
-                )
-            }
-        }
-    })
-}
-
-        asciiOverlay.setPosition(80, 60)
-        asciiOverlay.setFlag(SpriteFlag.Ghost, true)
-        asciiOverlay.setFlag(SpriteFlag.RelativeToCamera, true)
-        asciiOverlay.z = 32767
-
-        game.onUpdate(function () {
-            if (!asciiPrepared || !asciiOverlay) return
-
-            // Capture the game framebuffer.
-            asciiOverlay.setFlag(SpriteFlag.Invisible, true)
-            let source = image.screenImage()
-
-            // Create an opaque ASCII display.
-            let frame = image.create(160, 120)
-            frame.fill(15)
-
-            // 32 x 24 characters, using 5x5 font.
-            for (let y = 0; y < 24; y++) {
-                for (let x = 0; x < 32; x++) {
-                    let color = source.getPixel(x * 5 + 2, y * 5 + 2)
-                    let glyph = characterFor(brightness(color))
-
-                    frame.print(
-                        glyph,
-                        x * 5,
-                        y * 5,
-                        color == 0 ? 15 : color,
-                        image.font5
-                    )
-                }
-            }
-
-            asciiOverlay.setImage(frame)
-            asciiOverlay.setFlag(SpriteFlag.Invisible, false)
-        })
-    }
-    // Characters are ordered from visually sparse to visually dense.
-    const DENSITY = " .'`^\":,;Il!i~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
-
-    // Approximate luminance values for the standard 16-color Arcade palette.
+    // Approximate luminance of the standard Arcade 16-color palette.
     const LUMINANCE = [
         0, 255, 76, 174,
         145, 236, 123, 170,
@@ -187,7 +26,7 @@ export function prepareAsciiAssets(): void {
         54, 105, 92, 0
     ]
 
-    // Standard Arcade palette RGB values, used to produce ANSI terminal colors.
+    // RGB values used for ANSI-colored serial output.
     const RED = [
         0, 255, 255, 255, 255, 255, 255, 255,
         128, 255, 128, 128, 128, 128, 128, 0
@@ -201,37 +40,29 @@ export function prepareAsciiAssets(): void {
         128, 0, 128, 0, 128, 128, 128, 0
     ]
 
-    // ANSI escape sequences are understood by many terminal emulators.
     const ANSI_RESET = "\x1b[0m"
 
-    /**
-     * Return a safe palette index for a framebuffer pixel.
-     */
+    let asciiPrepared = false
+    let lastFrameTime = 0
+    let asciiFrame: Image = null
+
     function paletteIndex(color: number): number {
         return Math.min(15, Math.max(0, color))
     }
 
-    /**
-     * Convert an Arcade palette color into an approximate brightness.
-     */
     function brightness(color: number): number {
         return LUMINANCE[paletteIndex(color)]
     }
 
-    /**
-     * Select a character from the density ramp.
-     * Dark pixels use sparse characters and bright pixels use dense ones.
-     */
-    function characterFor(level: number): string {
-        const index = Math.idiv(level * (DENSITY.length - 1), 255)
-        const safeIndex = Math.min(DENSITY.length - 1, Math.max(0, index))
-        return DENSITY.charAt(safeIndex)
+    function unicodeGlyphIndex(level: number): number {
+        return Math.min(UNICODE_COUNT - 1,
+            Math.max(0, Math.idiv(level * (UNICODE_COUNT - 1), 255)))
     }
 
-    /**
-     * Convert a palette index into an ANSI foreground color.
-     * This makes colored mode useful in ANSI-compatible serial terminals.
-     */
+    function unicodeCharacter(level: number): string {
+        return String.fromCharCode(UNICODE_START + unicodeGlyphIndex(level))
+    }
+
     function ansiColor(color: number): string {
         const index = paletteIndex(color)
         return "\x1b[38;2;"
@@ -240,31 +71,14 @@ export function prepareAsciiAssets(): void {
             + BLUE[index] + "m"
     }
 
-    /**
-     * Determine the requested text resolution.
-     */
     function outputWidth(resolution: AsciiResolution): number {
-        if (resolution == AsciiResolution.Maximum160x120) {
-            return 160
-        }
-        return 80
+        return resolution == AsciiResolution.Maximum160x120 ? 160 : 80
     }
 
-    /**
-     * Determine the requested text height.
-     */
     function outputHeight(resolution: AsciiResolution): number {
-        if (resolution == AsciiResolution.Maximum160x120) {
-            return 120
-        }
-        return 60
+        return resolution == AsciiResolution.Maximum160x120 ? 120 : 60
     }
 
-    /**
-     * Sample one source pixel for one output character.
-     * At 80x60, each output character represents a 2x2 source region.
-     * At 160x120, each output character represents one source pixel.
-     */
     function samplePixel(source: Image, column: number, row: number,
         columns: number, rows: number): number {
         const sourceX = Math.min(SCREEN_WIDTH - 1,
@@ -274,20 +88,111 @@ export function prepareAsciiAssets(): void {
         return paletteIndex(source.getPixel(sourceX, sourceY))
     }
 
-    /**
-     * Convert one framebuffer pixel to an ASCII character.
+    /*
+     * Map one of the 132 Unicode Braille characters to its eight-dot bitmap.
+     * The Braille code point is also emitted by renderAsAscii() for terminals.
      */
-    function renderCharacter(color: number): string {
-        return characterFor(brightness(color))
+    function brailleMask(level: number): number {
+        // Braille Unicode U+2800 + N encodes the dot mask N.
+        // Keep this identical to unicodeCharacter() so the on-screen
+        // bitmap glyph matches the Unicode character sent to the console.
+        return unicodeGlyphIndex(level)
+    }
+
+    /*
+     * Braille dot positions in a 2-column by 4-row cell:
+     * left column: dots 1, 2, 3, 7
+     * right column: dots 4, 5, 6, 8
+     */
+    function drawBrailleGlyph(target: Image, x: number, y: number,
+        mask: number, color: number): void {
+        const dotX = [0, 0, 0, 1, 1, 1, 0, 1]
+        const dotY = [0, 1, 2, 0, 1, 2, 3, 3]
+
+        for (let dot = 0; dot < 8; dot++) {
+            if ((mask & (1 << dot)) != 0) {
+                target.setPixel(x + dotX[dot], y + dotY[dot], color)
+            }
+        }
+    }
+
+    /*
+     * Build an 80x30 Braille display. Each character cell represents a
+     * 2x4 pixel region of the original 160x120 framebuffer.
+     */
+    function buildScreenFrame(source: Image): void {
+        if (!asciiFrame) {
+            asciiFrame = image.create(SCREEN_WIDTH, SCREEN_HEIGHT)
+        }
+
+        asciiFrame.fill(15)
+
+        for (let row = 0; row < 30; row++) {
+            for (let column = 0; column < 80; column++) {
+                let totalBrightness = 0
+                let colorTotal = 0
+
+                for (let dy = 0; dy < 4; dy++) {
+                    for (let dx = 0; dx < 2; dx++) {
+                        const color = paletteIndex(
+                            source.getPixel(column * 2 + dx, row * 4 + dy)
+                        )
+                        totalBrightness += brightness(color)
+                        colorTotal += color
+                    }
+                }
+
+                const average = Math.idiv(totalBrightness, 8)
+                const averageColor = paletteIndex(Math.idiv(colorTotal, 8))
+                const mask = brailleMask(average)
+
+                drawBrailleGlyph(
+                    asciiFrame,
+                    column * 2,
+                    row * 4,
+                    mask,
+                    averageColor == 0 ? 1 : averageColor
+                )
+            }
+        }
     }
 
     /**
-     * Render the complete game framebuffer as ASCII text.
-     *
-     * 80x60 is the default output size.
-     * 160x120 is the maximum output size.
-     * Colored mode uses ANSI true-color escape sequences.
-     * Black-and-white mode emits plain ASCII without color escapes.
+     * Prepare and activate the custom on-screen Braille renderer.
+     * Call once near the beginning of the game.
+     */
+    //% block="prepare ASCII assets"
+    //% weight=100
+    //% group="ASCII display"
+    export function prepareAsciiAssets(): void {
+        if (asciiPrepared) return
+
+        asciiPrepared = true
+        asciiFrame = image.create(SCREEN_WIDTH, SCREEN_HEIGHT)
+        asciiFrame.fill(15)
+
+        game.onShade(function () {
+            if (!asciiPrepared) return
+
+            // Convert at 10 FPS to leave time for normal game logic.
+            const now = control.millis()
+            if (now - lastFrameTime >= 100) {
+                lastFrameTime = now
+
+                // Capture the game after its sprites have been drawn.
+                const source = image.screenImage()
+                buildScreenFrame(source)
+            }
+
+            // Draw one cached image per shade pass, rather than thousands
+            // of individual text or pixel drawing operations.
+            screen.drawImage(asciiFrame, 0, 0)
+        })
+    }
+
+    /**
+     * Print the framebuffer as Unicode Braille text to the serial console.
+     * 80x60 is the default sampling resolution; 160x120 is the maximum.
      */
     //% block="render entire game as ASCII text $mode at $resolution"
     //% mode.defl=AsciiRenderMode.Colored
@@ -300,16 +205,16 @@ export function prepareAsciiAssets(): void {
         const columns = outputWidth(resolution)
         const rows = outputHeight(resolution)
         const source = image.screenImage()
-
-        // Build a complete frame before printing it, so rows stay together.
         let output = ""
 
         for (let row = 0; row < rows; row++) {
             let line = ""
 
             for (let column = 0; column < columns; column++) {
-                const color = samplePixel(source, column, row, columns, rows)
-                const character = renderCharacter(color)
+                const color = samplePixel(
+                    source, column, row, columns, rows
+                )
+                const character = unicodeCharacter(brightness(color))
 
                 if (mode == AsciiRenderMode.Colored) {
                     line += ansiColor(color) + character
@@ -318,7 +223,6 @@ export function prepareAsciiAssets(): void {
                 }
             }
 
-            // Reset ANSI color at the end of each row.
             if (mode == AsciiRenderMode.Colored) {
                 line += ANSI_RESET
             }
@@ -332,9 +236,6 @@ export function prepareAsciiAssets(): void {
 
 /**
  * Frame update blocks.
- *
- * Put game logic or the ASCII renderer inside this callback to run it
- * once for every MakeCode Arcade game update.
  */
 //% block="Frame"
 //% weight=100
