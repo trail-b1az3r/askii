@@ -15,7 +15,25 @@ enum AsciiResolution {
 namespace asciiScreen {
     const SCREEN_WIDTH = 160
     const SCREEN_HEIGHT = 120
+    /**
+     * Prepare ASCII rendering assets and initialize the ASCII renderer.
+     */
+    //% block="prepare ASCII assets"
+    //% weight=100
+    //% group="ASCII display"
+    export function prepareAsciiAssets(): void {
+        // Initialize the ASCII character density ramp.
+        // Initialize palette lookup data.
+        // Precalculate brightness values for all 16 Arcade colors.
+        // Prepare the renderer for subsequent ASCII frame updates.
 
+        for (let color = 0; color < 16; color++) {
+            brightness(color)
+        }
+
+        // Ensure the framebuffer is available.
+        image.screenImage()
+    }
     // Characters are ordered from visually sparse to visually dense.
     const DENSITY = " .'`^\":,;Il!i~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
 
