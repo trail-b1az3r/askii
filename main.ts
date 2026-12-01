@@ -101,6 +101,7 @@ function printUnicodeGlyph(
 //% group="ASCII display"
 export function prepareAsciiAssets(): void {
     if (asciiPrepared) return
+    prepareUnicodeFont()
 
     asciiPrepared = true
     asciiMode = true
