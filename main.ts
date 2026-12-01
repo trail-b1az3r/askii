@@ -19,6 +19,59 @@ namespace asciiScreen {
 
     let asciiPrepared = false
     let asciiMode = true
+    const UNICODE_FONT_WIDTH = 5
+const UNICODE_FONT_HEIGHT = 5
+
+let unicodeFontReady = false
+let unicodeFont: Image[] = []
+
+function prepareUnicodeFont(): void {
+    if (unicodeFontReady) return
+
+    unicodeFontReady = true
+
+    for (let i = 0; i < 132; i++) {
+        let glyph = image.create(
+            UNICODE_FONT_WIDTH,
+            UNICODE_FONT_HEIGHT
+        )
+
+        // Braille uses a 2x4 dot matrix.
+        let code = i
+
+        for (let dot = 0; dot < 8; dot++) {
+            if ((code & (1 << dot)) != 0) {
+                let x = dot == 0 || dot == 1 || dot == 2 || dot == 6 ? 0 : 1
+                let y = dot < 3 ? dot : dot == 3 ? 3 :
+                    dot == 4 ? 0 : dot == 5 ? 1 : dot == 6 ? 2 : 3
+
+                glyph.setPixel(x, y, 1)
+            }
+        }
+
+        unicodeFont.push(glyph)
+    }
+}
+
+function printUnicodeGlyph(
+    target: Image,
+    index: number,
+    x: number,
+    y: number,
+    color: number
+): void {
+    prepareUnicodeFont()
+
+    let glyph = unicodeFont[index % 132]
+
+    for (let gy = 0; gy < 5; gy++) {
+        for (let gx = 0; gx < 2; gx++) {
+            if (glyph.getPixel(gx, gy) != 0) {
+                target.setPixel(x + gx, y + gy, color)
+            }
+        }
+    }
+}
 
     function unicodeCharacter(level: number): string {
         let index = Math.idiv(level * (UNICODE_COUNT - 1), 255)
