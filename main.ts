@@ -14,6 +14,16 @@ enum AsciiResolution {
 
 namespace asciiScreen {
     const SCREEN_WIDTH = 160
+    const UNICODE_COUNT = 132
+    const UNICODE_START = 0x2800
+
+    let asciiPrepared = false
+    let asciiMode = true
+
+    function unicodeCharacter(level: number): string {
+        let index = Math.idiv(level * (UNICODE_COUNT - 1), 255)
+        return String.fromCharCode(UNICODE_START + index)
+    }
     const SCREEN_HEIGHT = 120
     /**
      * Prepare ASCII rendering assets and initialize the ASCII renderer.
@@ -30,15 +40,51 @@ namespace asciiScreen {
     //% block="prepare ASCII assets"
     //% weight=100
     //% group="ASCII display"
-    export function prepareAsciiAssets(): void {
-        if (asciiPrepared) return
-        asciiPrepared = true
+/**
+ * Take over the rendered game screen.
+ */
+//% block="prepare ASCII assets"
+//% weight=100
+//% group="ASCII display"
+export function prepareAsciiAssets(): void {
+    if (asciiPrepared) return
 
-        asciiOverlayKind = SpriteKind.create()
-        asciiOverlay = sprites.create(
-            image.create(160, 120),
-            asciiOverlayKind
-        )
+    asciiPrepared = true
+    asciiMode = true
+
+    game.onShade(function () {
+        if (!asciiPrepared || !asciiMode) return
+
+        // Capture the current frame after sprites have rendered.
+        let source = image.screenImage()
+
+        // Completely cover the original game screen.
+        screen.fill(15)
+
+        // On-screen preview: 32 x 24 characters.
+        for (let y = 0; y < 24; y++) {
+            for (let x = 0; x < 32; x++) {
+                let color = source.getPixel(x * 5 + 2, y * 5 + 2)
+                let level = brightness(color)
+
+                // Unicode Braille character for terminal output.
+                let glyph = unicodeCharacter(level)
+
+                // Arcade's built-in font has limited Unicode support.
+                // Use the ASCII fallback for reliable on-screen rendering.
+                let displayGlyph = characterFor(level)
+
+                screen.print(
+                    displayGlyph,
+                    x * 5,
+                    y * 5,
+                    color == 0 ? 1 : color,
+                    image.font5
+                )
+            }
+        }
+    })
+}
 
         asciiOverlay.setPosition(80, 60)
         asciiOverlay.setFlag(SpriteFlag.Ghost, true)
